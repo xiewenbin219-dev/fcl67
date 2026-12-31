@@ -72,7 +72,10 @@ public final class AuthlibInjectorServers implements Validation {
             AuthlibInjectorServer entry = new AuthlibInjectorServer(realm);
             config().getAuthlibInjectorServers().add(entry);
             servers.add(entry);
-            Task.supplyAsync(Schedulers.io(), () -> { entry.refreshMetadata(); return entry; }).start();
+            Task.supplyAsync(Schedulers.io(), () -> {
+                entry.refreshMetadata();
+                return entry;
+            }).start();
         }
         if (ConfigHolder.isNewlyCreated() && Files.exists(configLocation)) {
             AuthlibInjectorServers configInstance;
