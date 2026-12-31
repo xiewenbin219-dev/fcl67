@@ -21,7 +21,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.Random;
 
 public final class Realm67 {
-    public static final String AUTH="https://accounts.alasxwb.top/api/yggdrasil";
+    public static final String AUTH="https://accounts.alasxwb.top/api/yggdrasil/";
     static final String BASE="https://dl.alasxwb.top/fcl/";
     static final ExecutorService worker=Executors.newSingleThreadExecutor();
     static InputStream open(String path) throws IOException {
@@ -57,7 +57,8 @@ public final class Realm67 {
         }
     }
     public static synchronized void sync(File root,Object account) throws Exception {
-        if(!(account instanceof AuthlibInjectorAccount a) || !AUTH.equals(a.getServer().getUrl().replaceAll("/+$","")))
+        if(!(account instanceof AuthlibInjectorAccount a)
+                || !AUTH.replaceAll("/+$", "").equals(a.getServer().getUrl().replaceAll("/+$", "")))
             throw new IOException("请在账号页登录 67 神殿外置账号");
         File mods=new File(root,"mods");mods.mkdirs();
         if(!mods.getCanonicalFile().equals(new File(root.getCanonicalFile(),"mods")))throw new IOException("模组目录异常");
