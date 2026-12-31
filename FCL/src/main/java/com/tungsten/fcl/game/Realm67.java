@@ -38,8 +38,7 @@ public final class Realm67 {
     }
     static String hash(File file) throws Exception {
         MessageDigest md=MessageDigest.getInstance("SHA-256");
-        try(InputStream in=new FileInputStream(file))
-        {
+        try (InputStream in = new FileInputStream(file)) {
             byte[] buf=new byte[65536]; int n;
             while((n=in.read(buf))!=-1)md.update(buf,0,n);
         }
@@ -49,12 +48,13 @@ public final class Realm67 {
         if(!sha.matches("[0-9a-f]{64}"))throw new IOException("无效的文件摘要");
         if(dest.isFile() && hash(dest).equals(sha))return;
         File tmp=File.createTempFile("f67",".part",dest.getParentFile());
-        try(InputStream in=open("files/"+sha))
-        {
+        try (InputStream in = open("files/" + sha)) {
             Files.copy(in,tmp.toPath(),StandardCopyOption.REPLACE_EXISTING);
             if(!hash(tmp).equals(sha))throw new IOException("下载校验失败 "+dest.getName());
             Files.move(tmp.toPath(),dest.toPath(),StandardCopyOption.REPLACE_EXISTING);
-        }finally{tmp.delete();}
+        } finally {
+            tmp.delete();
+        }
     }
     public static synchronized void sync(File root,Object account) throws Exception {
         if(!(account instanceof AuthlibInjectorAccount a) || !AUTH.equals(a.getServer().getUrl().replaceAll("/+$","")))
@@ -74,45 +74,54 @@ public final class Realm67 {
     }
     public static void menu(Activity a){
         new AlertDialog.Builder(a).setTitle("67 神殿 · Fabric 1.21.1")
-          .setItems(new String[]{"注册、补填 QQ 或更换皮肤","安装 FCL67 手机整合包","服务器介绍","下载新版启动器"},(d,i)->
-          {
-            if(i!=1){browse(a,new String[]{"https://accounts.alasxwb.top/","","https://mc.alasxwb.top/",BASE}[i]);return;}
+          .setItems(new String[]{"注册、补填 QQ 或更换皮肤","安装 FCL67 手机整合包","服务器介绍","下载新版启动器"}, (d, i) -> {
+            if (i != 1) {
+                browse(a, new String[]{"https://accounts.alasxwb.top/", "", "https://mc.alasxwb.top/", BASE}[i]);
+                return;
+            }
             var p=Profiles.getSelectedProfile();
             if(p.getRepository().versionIdConflicts("FCL67")){
                 Toast.makeText(a,"请选择 FCL67 实例，启动时自动同步模组",Toast.LENGTH_LONG).show();return;
             }
             Toast.makeText(a,"正在获取手机整合包，请稍候",Toast.LENGTH_LONG).show();
-            worker.execute(()->{
-                try
-                {
+            worker.execute(() -> {
+                try {
                     File pack=new File(a.getCacheDir(),"FCL67.mrpack");
                     fetch(pack,json("pack.json").getString("archive"));
                     var manifest=ModpackHelper.readModpackManifest(pack.toPath(),StandardCharsets.UTF_8);
-                    a.runOnUiThread(()->{
-                        if(!a.isDestroyed()&&!a.isFinishing()&&!p.getRepository().versionIdConflicts("FCL67"))
-                            ModpackInstaller.installModpack(a,ModpackInstaller.getModpackInstallTask(a,p,pack,manifest,"FCL67"),false);
+                    a.runOnUiThread(() -> {
+                        if (!a.isDestroyed() && !a.isFinishing() && !p.getRepository().versionIdConflicts("FCL67")) {
+                            ModpackInstaller.installModpack(a, ModpackInstaller.getModpackInstallTask(a, p, pack, manifest, "FCL67"), false);
+                        }
                     });
-                }catch(Exception e){a.runOnUiThread(()->Toast.makeText(a,"整合包获取失败 "+e.getMessage(),Toast.LENGTH_LONG).show());}
+                } catch (Exception e) {
+                    a.runOnUiThread(() -> Toast.makeText(a, "整合包获取失败 " + e.getMessage(), Toast.LENGTH_LONG).show());
+                }
             });
           }).setNegativeButton("关闭",null).show();
     }
     public static void start(Activity a){
         var prefs=a.getSharedPreferences("realm67",0);
         if(!prefs.getBoolean("seen",false)){menu(a);prefs.edit().putBoolean("seen",true).apply();}
-        worker.execute(()->
-        {
-            try
-            {
+        worker.execute(() -> {
+            try {
                 JSONObject latest=json("latest.json");
-                if(latest.getInt("code")>a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionCode)
-                    a.runOnUiThread(()->{if(!a.isDestroyed()&&!a.isFinishing())new AlertDialog.Builder(a).setTitle("FCL67 有新版本").setPositiveButton("下载更新",(d,i)->browse(a,latest.optString("url",BASE))).setNegativeButton("稍后",null).show();});
-            }catch(Exception ignored){}
+                if (latest.getInt("code") > a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionCode) {
+                    a.runOnUiThread(() -> {
+                        if (!a.isDestroyed() && !a.isFinishing()) {
+                            new AlertDialog.Builder(a).setTitle("FCL67 有新版本")
+                                    .setPositiveButton("下载更新", (d, i) -> browse(a, latest.optString("url", BASE)))
+                                    .setNegativeButton("稍后", null).show();
+                        }
+                    });
+                }
+            } catch (Exception ignored) {
+                // Ignore update check failures and keep the launcher available offline.
+            }
         });
         // 每次启动随机挑选一张远程二次元背景；用户自定义背景优先，且不覆盖设置页选择。
-        worker.execute(()->
-        {
-            try
-            {
+        worker.execute(() -> {
+            try {
                 File light=new File(FCLPath.LT_BACKGROUND_PATH),dark=new File(FCLPath.DK_BACKGROUND_PATH);
                 if(light.exists()||dark.exists())return;
                 JSONArray images=json("backgrounds/index.json").getJSONArray("items");
@@ -122,27 +131,35 @@ public final class Realm67 {
                 File target=new File(FCLPath.BACKGROUND_DIR,"random-"+image);
                 if(!target.isFile()){
                     File tmp=File.createTempFile("f67bg",".part",target.getParentFile());
-                    try(InputStream in=open("backgrounds/"+image))
-                    {
+                    try (InputStream in = open("backgrounds/" + image)) {
                         Files.copy(in,tmp.toPath(),StandardCopyOption.REPLACE_EXISTING);
                         if(tmp.length()<4096||tmp.length()>12*1024*1024)throw new IOException("背景图片大小无效");
                         Files.move(tmp.toPath(),target.toPath(),StandardCopyOption.REPLACE_EXISTING);
-                    }finally{tmp.delete();}
+                    } finally {
+                        tmp.delete();
+                    }
                 }
-                a.runOnUiThread(()->{
-                    if(a.isDestroyed()||a.isFinishing()||light.exists()||dark.exists())return;
+                a.runOnUiThread(() -> {
+                    if (a.isDestroyed() || a.isFinishing() || light.exists() || dark.exists()) {
+                        return;
+                    }
                     Glide.with(a).load(target).centerCrop().into(new com.bumptech.glide.request.target.CustomTarget<android.graphics.drawable.Drawable>(){
-                        @Override public void onResourceReady(android.graphics.drawable.Drawable resource,com.bumptech.glide.request.transition.Transition<? super android.graphics.drawable.Drawable> transition){
-                            if(a.isDestroyed()||a.isFinishing()||light.exists()||dark.exists())return;
+                        @Override public void onResourceReady(android.graphics.drawable.Drawable resource,com.bumptech.glide.request.transition.Transition<? super android.graphics.drawable.Drawable> transition) {
+                            if (a.isDestroyed() || a.isFinishing() || light.exists() || dark.exists()) {
+                                return;
+                            }
                             android.view.View view=a.findViewById(com.tungsten.fcl.R.id.background);
                             android.graphics.drawable.Drawable old=view.getBackground();
                             android.graphics.drawable.TransitionDrawable fade=new android.graphics.drawable.TransitionDrawable(new android.graphics.drawable.Drawable[]{old,resource});
                             fade.setCrossFadeEnabled(true);view.setBackground(fade);fade.startTransition(650);
                         }
-                        @Override public void onLoadCleared(android.graphics.drawable.Drawable placeholder){}
+                        @Override public void onLoadCleared(android.graphics.drawable.Drawable placeholder) {
+                        }
                     });
                 });
-            }catch(Exception ignored){}
+            } catch (Exception ignored) {
+                // The launcher keeps its existing theme when the background pool is unreachable.
+            }
         });
     }
 }
