@@ -416,14 +416,12 @@ public final class Accounts {
     }
 
     private static AuthlibInjectorServer getOrCreateAuthlibInjectorServer(String url) {
-        if (!url.endsWith("/")) {
-            url += "/";
-        }
+        final String normalizedUrl = url.endsWith("/") ? url : url + "/";
         return config().getAuthlibInjectorServers().stream()
-                .filter(server -> url.equals(server.getUrl()))
+                .filter(server -> normalizedUrl.equals(server.getUrl()))
                 .findFirst()
                 .orElseGet(() -> {
-                    AuthlibInjectorServer server = new AuthlibInjectorServer(url);
+                    AuthlibInjectorServer server = new AuthlibInjectorServer(normalizedUrl);
                     config().getAuthlibInjectorServers().add(server);
                     return server;
                 });
