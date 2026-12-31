@@ -102,7 +102,10 @@ public final class Realm67 {
     }
     public static void start(Activity a){
         var prefs=a.getSharedPreferences("realm67",0);
-        if(!prefs.getBoolean("seen",false)){menu(a);prefs.edit().putBoolean("seen",true).apply();}
+        if (!prefs.getBoolean("seen", false)) {
+            menu(a);
+            prefs.edit().putBoolean("seen", true).apply();
+        }
         worker.execute(() -> {
             try {
                 JSONObject latest=json("latest.json");
@@ -119,31 +122,30 @@ public final class Realm67 {
                 // Ignore update check failures and keep the launcher available offline.
             }
         });
-        // 每次启动随机挑选一张远程二次元背景；用户自定义背景优先，且不覆盖设置页选择。
+        // 每次启动随机挑选一张内置二次元背景；用户自定义背景优先。
         worker.execute(() -> {
             try {
                 File light=new File(FCLPath.LT_BACKGROUND_PATH),dark=new File(FCLPath.DK_BACKGROUND_PATH);
                 if(light.exists()||dark.exists())return;
-                JSONArray images=json("backgrounds/index.json").getJSONArray("items");
-                if(images.length()==0)return;
-                String image=images.getJSONObject(new Random().nextInt(images.length())).getString("file");
-                if(!image.matches("[a-zA-Z0-9_-]+\\.(png|jpg|webp)"))return;
-                File target=new File(FCLPath.BACKGROUND_DIR,"random-"+image);
-                if(!target.isFile()){
-                    File tmp=File.createTempFile("f67bg",".part",target.getParentFile());
-                    try (InputStream in = open("backgrounds/" + image)) {
-                        Files.copy(in,tmp.toPath(),StandardCopyOption.REPLACE_EXISTING);
-                        if(tmp.length()<4096||tmp.length()>12*1024*1024)throw new IOException("背景图片大小无效");
-                        Files.move(tmp.toPath(),target.toPath(),StandardCopyOption.REPLACE_EXISTING);
-                    } finally {
-                        tmp.delete();
+                JSONObject index;
+                try (InputStream input = a.getAssets().open("backgrounds/index.json")) {
+                    StringBuilder content = new StringBuilder();
+                    byte[] chunk = new byte[1024];
+                    int count;
+                    while ((count = input.read(chunk)) != -1) {
+                        content.append(new String(chunk, 0, count, StandardCharsets.UTF_8));
                     }
+                    index = new JSONObject(content.toString());
                 }
+                JSONArray images=index.getJSONArray("images");
+                if(images.length()==0)return;
+                String image=images.getString(new Random().nextInt(images.length()));
+                if(!image.matches("[a-zA-Z0-9_-]+\\.(png|jpg|webp)"))return;
                 a.runOnUiThread(() -> {
                     if (a.isDestroyed() || a.isFinishing() || light.exists() || dark.exists()) {
                         return;
                     }
-                    Glide.with(a).load(target).centerCrop().into(new com.bumptech.glide.request.target.CustomTarget<android.graphics.drawable.Drawable>(){
+                    Glide.with(a).load("file:///android_asset/backgrounds/" + image).centerCrop().into(new com.bumptech.glide.request.target.CustomTarget<android.graphics.drawable.Drawable>(){
                         @Override public void onResourceReady(android.graphics.drawable.Drawable resource,com.bumptech.glide.request.transition.Transition<? super android.graphics.drawable.Drawable> transition) {
                             if (a.isDestroyed() || a.isFinishing() || light.exists() || dark.exists()) {
                                 return;
