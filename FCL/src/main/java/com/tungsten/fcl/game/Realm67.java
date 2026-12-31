@@ -68,6 +68,10 @@ public final class Realm67 {
             if(!name.matches("[a-zA-Z0-9_+ .-]+[.]jar"))throw new IOException("模组名异常");
             fetch(new File(mods,name),m.getString("sha256"));
         }
+        File incompatibleRenderer = new File(mods, "VulkanMod-0.6.7+1.21.1.jar");
+        if (incompatibleRenderer.isFile()) {
+            Files.delete(incompatibleRenderer.toPath());
+        }
     }
     static void browse(Activity a,String url){
         a.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));
