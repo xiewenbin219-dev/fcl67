@@ -219,6 +219,11 @@ public final class LauncherHelper {
                         text -> Schedulers.androidUIThread().execute(() -> launchingStepsPane.appendLog(text)))
                         .withStage("launch.state.logging_in"))
                 .thenComposeAsync(authInfo -> Task.supplyAsync(() -> {
+                            if ("FCL67".equals(selectedVersion)) {
+                                if (!repository.getRunDirectory(selectedVersion).equals(repository.getVersionRoot(selectedVersion)))
+                                    throw new IOException("请先开启 FCL67 版本隔离");
+                                Realm67.sync(repository.getRunDirectory(selectedVersion), account);
+                            }
                             MenuSetting menuSetting = null;
                             try {
                                 menuSetting = new GsonBuilder()

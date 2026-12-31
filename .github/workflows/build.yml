@@ -12,12 +12,15 @@ on:
   workflow_dispatch:
   workflow_call:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Build for ${{matrix.arch}}
     strategy:
       matrix:
-        arch: ["all", "arm", "arm64", "x86", "x86_64"]
+        arch: ["arm64"]
       fail-fast: false
     env:
       FCL_KEYSTORE_PASSWORD: ${{ secrets.FCL_KEYSTORE_PASSWORD }}
@@ -50,9 +53,11 @@ jobs:
           chmod +x gradlew
           ./gradlew assemblefordebug -Darch=${{ matrix.arch }} --no-daemon
 
-      - name: Upload apk
-        uses: actions/upload-artifact@v6
-        with:
-          name: app-${{matrix.arch}}
-          path: FCL/build/outputs/apk/*/*
-        #  retention-days: 1
+      - name: Publish signed ARM64 build
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk=$(find FCL/build/outputs/apk -name '*.apk' | head -1)
+          cp "$apk" FCL67-arm64.apk
+          gh release create "fcl67-$GITHUB_SHA" FCL67-arm64.apk --target "$GITHUB_SHA" --prerelease --title "FCL67 ARM64 $GITHUB_RUN_NUMBER"

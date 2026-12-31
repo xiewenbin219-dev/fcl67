@@ -440,7 +440,7 @@ public class FCLGameRepository extends DefaultGameRepository {
                 // 口径与 JVMActivity surface 回调、GameMenu.refreshWindowsSize 一致：宽度含 cursorOffset
                 .setWidth(FCLBridge.FORCE_RESOLUTION ? FCLBridge.FORCE_RESOLUTION_WIDTH : (int) ((AndroidUtilKt.getScreenWidth() + cursorOffset) * scaleFactor))
                 .setHeight(FCLBridge.FORCE_RESOLUTION ? FCLBridge.FORCE_RESOLUTION_HEIGHT : (int) (AndroidUtilKt.getScreenHeight() * scaleFactor))
-                .setServerIp(vs.getServerIp())
+                .setServerIp("FCL67".equals(version) ? "mc.alasxwb.top:25567" : vs.getServerIp())
                 .setVkDriverSystem(vs.isVKDriverSystem())
                 .setRenderer(RendererManager.getRenderer(vs.getRenderer()))
                 .setDebugLog(vs.isDebugLog());

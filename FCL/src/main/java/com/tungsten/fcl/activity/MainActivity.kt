@@ -316,7 +316,8 @@ class MainActivity : FCLActivity(), OnSelectListener, View.OnClickListener {
                     startActivity(Intent(this@MainActivity, ShellActivity::class.java))
                     true
                 }
-                UpdateChecker.getInstance().checkAuto(this@MainActivity).start()
+                account.setOnLongClickListener { com.tungsten.fcl.game.Realm67.menu(this@MainActivity); true }
+                com.tungsten.fcl.game.Realm67.start(this@MainActivity)
                 if (!checkNotificationPermission() && getSharedPreferences(
                         "launcher",
                         MODE_PRIVATE

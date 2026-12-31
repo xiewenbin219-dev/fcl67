@@ -66,6 +66,14 @@ public final class AuthlibInjectorServers implements Validation {
     private static final Path configLocation = new File(FCLPath.FILES_DIR + "/" + CONFIG_FILENAME).toPath();
 
     public static void init() {
+        String realm = com.tungsten.fcl.game.Realm67.AUTH;
+        config().setPreferredLoginType(Accounts.getLoginType(Accounts.FACTORY_AUTHLIB_INJECTOR));
+        if (config().getAuthlibInjectorServers().stream().noneMatch(s -> realm.equals(s.getUrl()))) {
+            AuthlibInjectorServer entry = new AuthlibInjectorServer(realm);
+            config().getAuthlibInjectorServers().add(entry);
+            servers.add(entry);
+            Task.supplyAsync(Schedulers.io(), () -> { entry.refreshMetadata(); return entry; }).start();
+        }
         if (ConfigHolder.isNewlyCreated() && Files.exists(configLocation)) {
             AuthlibInjectorServers configInstance;
             try {
